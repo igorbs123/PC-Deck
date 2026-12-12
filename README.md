@@ -98,7 +98,7 @@ DeckApp/   aplicativo Android (Java): grade de botões, microfone, som e câmera
 
 - O servidor aceita conexões da rede local e exige o **PIN** em todas as chamadas. Use em redes de confiança.
 - Os botões podem abrir programas no PC. Por isso, não compartilhe o PIN.
-- A configuração (incluindo o PIN) fica em `%APPDATA%\DeckPC\config.json` e não deve ser enviada ao GitHub.
+- A configuração (incluindo o PIN) fica em `%APPDATA%\DeckPC\config.json`.
 
 ## Limitações conhecidas
 
