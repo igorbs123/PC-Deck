@@ -28,11 +28,11 @@ namespace DeckPC
         {
             cfg = c; server = s; startHidden = hidden;
             Text = "Deck PC";
-            Width = 800; Height = 640; MinimumSize = new Size(760, 600);
+            Width = 800; Height = 670; MinimumSize = new Size(760, 630);
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 9.5f);
 
-            info = new Label { Dock = DockStyle.Top, Height = 74, Padding = new Padding(10, 8, 10, 0), Font = new Font("Segoe UI", 10f) };
+            info = new Label { Dock = DockStyle.Top, Height = 100, Padding = new Padding(10, 8, 10, 0), Font = new Font("Segoe UI", 10f) };
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 74, Padding = new Padding(8, 4, 0, 0) };
             var bUsb = new Button { Text = "Conectar via cabo USB (adb)", AutoSize = true };
             var bCopy = new Button { Text = "Copiar endereço", AutoSize = true };
@@ -279,8 +279,9 @@ namespace DeckPC
 
         void RefreshInfo()
         {
-            info.Text = "Servidor ativo. No celular, digite o IP abaixo (ou use o cabo USB):\n"
-                + string.Join("   |   ", Urls()) + "\nPIN: " + cfg.Pin;
+            info.Text = "Servidor ativo. No app do celular, digite o endereço e o PIN:  " + cfg.Pin
+                + "\nCabo USB: clique em \"Conectar via cabo USB (adb)\" e use  localhost:" + cfg.Port
+                + "\nWi-Fi (mesma rede): use  " + string.Join("   |   ", Urls().Select(u => u.Replace("http://", "")));
         }
 
         void Usb()
@@ -292,11 +293,16 @@ namespace DeckPC
                 using (var p = Process.Start(psi))
                 {
                     string o = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd(); p.WaitForExit();
-                    if (p.ExitCode == 0) MessageBox.Show("Pronto! No celular use o endereço:\nlocalhost:" + cfg.Port + "\n\n(Depuração USB precisa estar ligada no celular.)");
-                    else MessageBox.Show("adb respondeu:\n" + o);
+                    if (p.ExitCode == 0) MessageBox.Show("Pronto! No app do celular digite:\n\nEndereço: localhost:" + cfg.Port + "\nPIN: " + cfg.Pin + "\n\nSe desconectar o cabo, clique neste botão de novo.", "Cabo USB");
+                    else MessageBox.Show("Não deu para conectar pelo cabo.\n\n1. No celular, ligue a \"Depuração USB\" (toque 7 vezes em \"Número da versão\" para liberar as opções do desenvolvedor).\n2. Conecte o cabo e toque em \"Permitir\" no celular.\n3. Clique no botão de novo.\n\nResposta do adb:\n" + o, "Cabo USB");
                 }
             }
-            catch { MessageBox.Show("adb não encontrado. Instale o Android Platform-Tools e coloque no PATH, ou use Wi-Fi."); }
+            catch
+            {
+                var r = MessageBox.Show("Para usar o cabo falta o \"adb\", uma ferramenta gratuita do Google.\n\n1. Baixe o \"SDK Platform-Tools para Windows\".\n2. Extraia o zip.\n3. Copie adb.exe, AdbWinApi.dll e AdbWinUsbApi.dll para a mesma pasta do DeckPC.exe.\n4. Clique no botão de novo e, no celular, digite  localhost:" + cfg.Port + "\n\nAbrir a página de download agora?", "Cabo USB", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                if (r == DialogResult.Yes)
+                    try { Process.Start(new ProcessStartInfo("https://developer.android.com/tools/releases/platform-tools") { UseShellExecute = true }); } catch { }
+            }
         }
     }
 }

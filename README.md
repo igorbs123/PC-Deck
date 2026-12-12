@@ -37,13 +37,12 @@ Baixe o `DeckPC.exe` e o `DeckPC.apk` na aba **Releases** do repositório.
 
 ### Conectar por cabo USB
 
-Ative a **depuração USB** no celular, conecte o cabo e rode no PC:
+1. Baixe o [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) (contém o `adb`), extraia e copie `adb.exe`, `AdbWinApi.dll` e `AdbWinUsbApi.dll` para a mesma pasta do `DeckPC.exe`.
+2. No celular, ative a **depuração USB**, conecte o cabo e toque em **Permitir**.
+3. No Deck PC, clique em **Conectar via cabo USB (adb)**.
+4. No app do celular, use o endereço `localhost:8765` e o PIN mostrado no PC.
 
-```powershell
-adb reverse tcp:8765 tcp:8765
-```
-
-No app use o endereço `127.0.0.1:8765`.
+Se desconectar o cabo, clique no botão de novo.
 
 ### Conectar por Wi-Fi
 
@@ -98,7 +97,7 @@ DeckApp/   aplicativo Android (Java): grade de botões, microfone, som e câmera
 
 - O servidor aceita conexões da rede local e exige o **PIN** em todas as chamadas. Use em redes de confiança.
 - Os botões podem abrir programas no PC. Por isso, não compartilhe o PIN.
-- A configuração (incluindo o PIN) fica em `%APPDATA%\DeckPC\config.json`.
+- A configuração (incluindo o PIN) fica em `%APPDATA%\DeckPC\config.json` e não deve ser enviada ao GitHub.
 
 ## Limitações conhecidas
 
