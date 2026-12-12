@@ -120,7 +120,7 @@ class CameraStreamer extends Streamer {
 
     private SurfaceTexture texture; // mantido vivo enquanto a câmera roda
 
-    /** Algumas câmeras (LG) recusam certos SurfaceTexture: tenta variações até uma funcionar. */
+    /** Algumas câmeras recusam certos SurfaceTexture: tenta variações até uma funcionar. */
     private void attachPreview(Camera cam, int w, int h) throws java.io.IOException {
         java.io.IOException last = null;
         for (int attempt = 0; attempt < 3; attempt++) {

@@ -84,7 +84,7 @@ namespace DeckPC
                 if (!cfg.SpeakerEnabled) { ctx.Response.StatusCode = 403; return; }
                 OpenStream(ctx);
                 ctx.Response.ContentType = "application/octet-stream";
-                try { await Devices.RunSpeaker(ctx.Response.Body, cfg.SpeakerSourceId, ctx.RequestAborted); }
+                try { await Devices.RunSpeaker(ctx.Response.Body, cfg.SpeakerSourceId, cfg.MicEnabled && Devices.MicGoesToCable(cfg.MicUseCable, cfg.MicOutDeviceId), ctx.RequestAborted); }
                 catch (OperationCanceledException) { }
                 catch (Exception) { }
             });

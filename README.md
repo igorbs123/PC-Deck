@@ -60,6 +60,10 @@ O Windows só mostra um microfone ou uma webcam se existir um **driver** que os 
 
 Tudo fica em **Dispositivos do celular**, na janela do Deck PC. Cada dispositivo começa desligado e você liga o que quiser.
 
+### Dicas de som
+- O som do PC enviado ao celular acompanha a **saída padrão do Windows** e troca sozinho se você mudar a saída.
+- Não deixe a saída padrão do Windows no cabo virtual: o microfone do celular entra nesse mesmo cabo e a sua voz voltaria no alto-falante do celular (eco). O Deck PC evita capturar o cabo do microfone e avisa na janela quando isso acontece.
+
 ## Compilar a partir do código
 
 ### PC (`DeckPC/`)

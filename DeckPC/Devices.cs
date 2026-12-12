@@ -74,6 +74,19 @@ namespace DeckPC
             return null;
         }
 
+        /// <summary>Nome do dispositivo que seria capturado (o escolhido, ou a saída padrão do Windows).</summary>
+        public static string SourceName(string id)
+        {
+            try { return GetRender(id).FriendlyName; } catch { return ""; }
+        }
+
+        /// <summary>O microfone do celular está indo para um cabo virtual (VB-Cable)?</summary>
+        public static bool MicGoesToCable(bool useCable, string outId)
+        {
+            if (useCable && FindCableInputId() != null) return true;
+            return SourceName(outId).IndexOf("CABLE", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         static MMDevice GetRender(string id)
         {
             var en = new MMDeviceEnumerator();
@@ -115,15 +128,35 @@ namespace DeckPC
         }
 
         // ---------- som do PC -> alto-falante do celular (PCM 16 bits, 44,1 kHz, estéreo) ----------
-        public static async Task RunSpeaker(Stream output, string sourceId, CancellationToken ct)
+        public static async Task RunSpeaker(Stream output, string sourceId, bool avoidCable, CancellationToken ct)
         {
             Interlocked.Increment(ref SpeakerClients);
             try
             {
-                MMDevice srcDev;
+                // Repete enquanto o celular estiver conectado: se a saída padrão do Windows mudar (e você não
+                // fixou um dispositivo), recomeça a captura na nova saída em vez de ficar em silêncio na antiga.
+                bool first = true;
+                while (!ct.IsCancellationRequested)
+                {
+                MMDevice srcDev; bool follow = string.IsNullOrEmpty(sourceId);
                 try { srcDev = GetRender(sourceId); }
-                catch (Exception e) { Log("som: dispositivo escolhido indisponível (" + e.Message + "), usando o padrão"); srcDev = GetRender(""); }
-                Log("som: celular conectado, capturando '" + srcDev.FriendlyName + "'");
+                catch (Exception e) { Log("som: dispositivo escolhido indisponível (" + e.Message + "), usando o padrão"); srcDev = GetRender(""); follow = true; }
+                // o microfone do celular entra no cabo virtual: capturar o cabo devolveria a própria voz (eco).
+                // Então usa a saída padrão do Windows no lugar, se ela não for o cabo.
+                if (avoidCable && srcDev.FriendlyName.IndexOf("CABLE", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    MMDevice def = null; try { def = GetRender(""); } catch { }
+                    if (def != null && def.FriendlyName.IndexOf("CABLE", StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        Log("som: '" + srcDev.FriendlyName + "' é o cabo do microfone (daria eco); usando '" + def.FriendlyName + "'");
+                        srcDev = def; follow = true;
+                    }
+                    else Log("som: AVISO: o som do PC está no mesmo cabo do microfone; o celular vai ouvir a própria voz. Deixe a saída do Windows nas caixas ou no monitor, e não no cabo virtual.");
+                }
+                Log(first ? "som: celular conectado, capturando '" + srcDev.FriendlyName + "'"
+                          : "som: a saída padrão do Windows mudou, capturando '" + srcDev.FriendlyName + "'");
+                first = false;
+                var en = new MMDeviceEnumerator(); long lastCheck = Environment.TickCount64;
                 using (var cap = new WasapiLoopbackCapture(srcDev))
                 {
                     var bp = new BufferedWaveProvider(cap.WaveFormat)
@@ -148,6 +181,13 @@ namespace DeckPC
                     int carry = 0;                                  // bytes sobrando de um quadro (4 bytes) incompleto
                     while (!ct.IsCancellationRequested)
                     {
+                        if (follow && Environment.TickCount64 - lastCheck > 700)
+                        {
+                            lastCheck = Environment.TickCount64;
+                            string nowId = null;
+                            try { nowId = en.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia).ID; } catch { }
+                            if (nowId != null && nowId != srcDev.ID) break;      // trocou a saída padrão: reabre na nova
+                        }
                         // só se o celular ficar muito para trás (> 500 ms) descarta o atraso acumulado
                         if (bp.BufferedDuration.TotalMilliseconds > 500) { bp.ClearBuffer(); carry = 0; }
                         int got = wp.Read(buf, carry, buf.Length - 4 - carry);
@@ -162,6 +202,7 @@ namespace DeckPC
                         else { carry = total; }
                         if (got == 0) await Task.Delay(4, ct);       // sem dados novos: espera um pouco
                     }
+                }
                 }
             }
             catch (Exception e) when (!(e is OperationCanceledException)) { Log("som: ERRO " + e); throw; }

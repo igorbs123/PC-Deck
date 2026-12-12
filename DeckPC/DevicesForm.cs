@@ -197,6 +197,16 @@ namespace DeckPC
             stMic.Text = "Estado: " + (!cfg.MicEnabled ? "desligado" : Devices.MicClients > 0 ? "celular conectado" : "aguardando o celular");
             stSpk.Text = "Estado: " + (!cfg.SpeakerEnabled ? "desligado" : Devices.SpeakerClients > 0 ? "celular conectado" : "aguardando o celular");
             stCam.Text = "Estado: " + (!cfg.CameraEnabled ? "desligado" : Devices.CameraAgeSeconds < 2 ? "recebendo imagem" : "aguardando o celular");
+
+            // aviso de eco: microfone e som do PC no mesmo cabo virtual = o celular ouve a própria voz
+            bool echo = cfg.MicEnabled && cfg.SpeakerEnabled && Devices.MicGoesToCable(cfg.MicUseCable, cfg.MicOutDeviceId)
+                        && Devices.SourceName(cfg.SpeakerSourceId).IndexOf("CABLE", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (echo)
+            {
+                stSpk.ForeColor = Color.Firebrick;
+                stSpk.Text += "\nATENÇÃO: o som do PC está sendo capturado do cabo virtual, o mesmo do microfone. O celular vai ouvir a própria voz (eco). Deixe a saída padrão do Windows nas caixas ou no monitor (e não no cabo virtual) ou escolha outro dispositivo acima.";
+            }
+            else stSpk.ForeColor = Color.DimGray;
         }
 
         void ShowPreview()
