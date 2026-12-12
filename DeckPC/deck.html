@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-br"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Deck</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:#0b0d12;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+#grid{display:grid;gap:8px;padding:8px;height:100vh;width:100vw}
+.b,.e{border-radius:14px;min-width:0;min-height:0}
+.b{border:0;color:#fff;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:min(3.4vh,2.2vw);transition:transform .08s,filter .2s}
+.b .i{font-size:min(10vh,6vw);line-height:1}
+.b .l{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b:active{transform:scale(.93);filter:brightness(1.3)}
+.b.ok{filter:brightness(1.6)}
+.b.nav{background:#1f2937;border:2px solid #374151}
+.b.nav .i{font-size:min(8vh,5vw)}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#0b0d12;padding:20px;text-align:center}
+#msg input{font-size:28px;text-align:center;width:160px;padding:8px;border-radius:10px;border:0}
+#msg button{font-size:18px;padding:10px 24px;border-radius:10px;border:0;background:#3b82f6;color:#fff}
+#err{color:#f87171}
+</style></head><body>
+<div id="grid"></div>
+<div id="msg"><div>Digite o PIN mostrado no programa do PC</div>
+<input id="pin" inputmode="numeric" maxlength="8"><button onclick="savePin()">Entrar</button><div id="err"></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const pin=()=>localStorage.getItem('pin')||'';
+let page=0;
+function savePin(){localStorage.setItem('pin',$('#pin').value.trim());load()}
+function press(el,id){
+  if(navigator.vibrate)navigator.vibrate(30);
+  el.classList.add('ok');setTimeout(()=>el.classList.remove('ok'),200);
+  fetch('/api/press/'+id,{method:'POST',headers:{'X-Pin':pin()}}).catch(()=>{});
+}
+async function load(){
+  let r;try{r=await fetch('/api/buttons',{headers:{'X-Pin':pin()}})}catch(e){return}
+  if(r.status==401){$('#msg').style.display='flex';$('#err').textContent=pin()?'PIN incorreto':'';return}
+  $('#msg').style.display='none';
+  const d=await r.json(), cols=d.cols, rows=d.rows, list=d.buttons;
+  const per=Math.max(1,cols*rows-1), pages=Math.max(1,Math.ceil(list.length/per));
+  if(page>=pages)page=0;
+  const g=$('#grid');g.innerHTML='';
+  g.style.gridTemplateColumns='repeat('+cols+',1fr)';
+  g.style.gridTemplateRows='repeat('+rows+',1fr)';
+  const items=list.slice(page*per,page*per+per);
+  for(let i=0;i<per;i++){
+    const x=items[i];
+    if(!x){g.appendChild(Object.assign(document.createElement('div'),{className:'e'}));continue}
+    const b=document.createElement('button');b.className='b';b.style.background=x.color;
+    b.innerHTML='<span class="i"></span><span class="l"></span>';
+    if(x.iconRev){const im=document.createElement('img');im.src='/api/icon/'+x.id+'?pin='+encodeURIComponent(pin())+'&v='+x.iconRev;
+      im.style.cssText='width:min(11vh,7vw);height:min(11vh,7vw);object-fit:contain';b.querySelector('.i').appendChild(im)}
+    else b.querySelector('.i').textContent=x.icon;
+    b.querySelector('.l').textContent=x.label;
+    b.onclick=()=>press(b,x.id);
+    g.appendChild(b);
+  }
+  // ultimo slot (canto inferior direito): proxima aba
+  const n=document.createElement('button');n.className='b nav';
+  n.innerHTML='<span class="i">➡️</span><span class="l"></span>';
+  n.querySelector('.l').textContent='Aba '+(page+1)+'/'+pages;
+  n.onclick=()=>{if(navigator.vibrate)navigator.vibrate(20);page=(page+1)%pages;load()};
+  g.appendChild(n);
+}
+load();setInterval(()=>{if($('#msg').style.display!=='flex')load()},5000);
+</script></body></html>
