@@ -61,7 +61,9 @@ namespace DeckPC
             status = new Label { Dock = DockStyle.Bottom, Height = 24, Padding = new Padding(10, 3, 0, 0), ForeColor = Color.DimGray };
 
             list = new ListBox { Dock = DockStyle.Left, Width = 240, Font = new Font("Segoe UI Emoji", 11f), IntegralHeight = false };
-            list.SelectedIndexChanged += (o, e) => LoadSel();
+            // Atualizar o texto de um item (list.Items[i] = b) desmarca a seleção por um instante;
+            // sem o "loading", os campos seriam desativados e o cursor sairia da caixa a cada letra.
+            list.SelectedIndexChanged += (o, e) => { if (!loading) LoadSel(); };
 
             var listBtns = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 36, Width = 240 };
             var left = new Panel { Dock = DockStyle.Left, Width = 240 };
